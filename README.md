@@ -1,6 +1,12 @@
 # SettleFlow
 
-SettleFlow is a local invoice and payment reconciliation application. Record simulated INR receipts, follow the worker queue and explain why a replay cannot credit an invoice twice. No money moves. Use fictional data only.
+[Try SettleFlow](https://settleflow-4u0w.onrender.com/) · [API documentation](https://settleflow-api-h6tj.onrender.com/docs) · [Readiness](https://settleflow-api-h6tj.onrender.com/ready)
+
+Select **Try Interactive Demo** for a private two-hour workspace. Open **Engineering Showcase** to queue five payments, then inspect **Worker Monitor** and **Audit Logs**.
+
+Render serves the React site and runs a Dockerized Go API with four workers. Neon PostgreSQL stores invoices and jobs. The free API can sleep after 15 minutes of inactivity. Allow about a minute for startup. Pending jobs resume when the service wakes.
+
+SettleFlow is an invoice and payment reconciliation application. Record simulated INR receipts, follow the worker queue and explain why a replay cannot credit an invoice twice. No money moves. Use fictional data only.
 
 ![SettleFlow dashboard in local Chrome](docs/overview.png)
 
@@ -46,7 +52,9 @@ React, TypeScript, Vite, TanStack Query, React Hook Form, Zod, Papa Parse, Recha
 
 Use a disposable database. **Never run the job-claim tests against user workspaces.** The SQL checks assume no other eligible jobs. Set TEST_DATABASE_URL to an empty test database. From backend run `go mod tidy`, `go test ./...`, `go test -race ./...` and `go vet ./...`. From frontend run `npm run build`, start the stack, then run `npm test` and `node tests/browser.cjs` with Chrome installed. BASE_URL defaults to http://127.0.0.1:5173. Browser tests create synthetic workspaces and refresh screenshots. Running against Compose through nginx requires a development origin listed above.
 
-The local verification used PostgreSQL 18.1, Node 22.12 and Chrome 159. TypeScript checking, Vite build, Compose configuration validation, SQL assertions, three HTTP integration suites, the browser walkthrough and a restart experiment passed. The restart test uses a separate sf_benchmark database initialized with migrations. Run `node tests/recovery.cjs` with no other consumers. The Go build, Go tests, race detector, vet, dependency audits, Docker runtime and k6 were unavailable here. CI is configured but has not run. No public release was attempted in this phase.
+The local verification used PostgreSQL 18.1, Node 22.12 and Chrome 159. TypeScript checking, Vite build, Compose configuration validation, SQL assertions, three HTTP integration suites, the browser walkthrough and a restart experiment passed. The restart test uses a separate sf_benchmark database initialized with migrations. Run `node tests/recovery.cjs` with no other consumers.
+
+[GitHub Actions](https://github.com/thunderbird7413/settleflow/actions/runs/50132029328) passed Go tests, race detection, vet, frontend build and integration checks. The public demo also passed a manual payment check. A ₹180 receipt on a ₹1,180 invoice left ₹1,000 due. Replaying it left the balance unchanged. A second receipt settled the remaining ₹1,000. The database benchmarks below are local measurements. No production load test was run.
 
 ## Limitations
 
