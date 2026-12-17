@@ -1,71 +1,134 @@
 # SettleFlow
 
-[Try SettleFlow](https://settleflow-4u0w.onrender.com/) · [API documentation](https://settleflow-api-h6tj.onrender.com/docs) · [Readiness](https://settleflow-api-h6tj.onrender.com/ready)
+SettleFlow reconciles invoice payments in Indian rupees. Teams can record partial payments, match unassigned receipts and trace each balance change to a payment reference and an audit event.
 
-Select **Try Interactive Demo** for a private two-hour workspace. Open **Engineering Showcase** to queue five payments, then inspect **Worker Monitor** and **Audit Logs**.
+[Live application](https://settleflow-4u0w.onrender.com/) · [OpenAPI specification](https://settleflow-api-h6tj.onrender.com/docs) · [System design](docs/ARCHITECTURE.md) · [CI](https://github.com/thunderbird7413/settleflow/actions)
 
-Render serves the React site and runs a Dockerized Go API with four workers. Neon PostgreSQL stores invoices and jobs. The free API can sleep after 15 minutes of inactivity. Allow about a minute for startup. Pending jobs resume when the service wakes.
+![SettleFlow dashboard showing invoice balances and collections](docs/overview.png)
 
-SettleFlow is an invoice and payment reconciliation application. Record simulated INR receipts, follow the worker queue and explain why a replay cannot credit an invoice twice. No money moves. Use fictional data only.
+## Interactive demo
 
-![SettleFlow dashboard in local Chrome](docs/overview.png)
+Select **Try Interactive Demo** to open an isolated workspace for two hours. Each workspace starts with 25 customers, 100 invoices and 168 payment records. Use fictional data only. SettleFlow simulates receipts and does not transfer funds.
 
-## Open the prepared Windows workspace
+| Action | Expected result |
+| --- | --- |
+| Create a customer and issue an INR 1,000 invoice with 18% tax | The invoice shows INR 1,180 due. |
+| Record INR 180 with a new reference | After processing, the invoice shows INR 1,000 due. |
+| Select **Replay duplicate** in **Payments** | The balance stays at INR 1,000. **Audit Logs** records the replay. |
+| Record INR 1,000 with a different reference | The invoice becomes paid and the balance reaches zero. |
 
-Double-click **Start-SettleFlow.cmd**. Keep the command window open. The UI is at [127.0.0.1:5173](http://127.0.0.1:5173) and [OpenAPI JSON](http://127.0.0.1:5173/docs) is served on the same origin. Ctrl+C stops the process. Running `node start-local.cjs --check` starts the database, checks the local login and shuts down.
+To inspect concurrent processing, open **Engineering Showcase** and select **Run 5 payments**. **Worker Monitor** shows the assigned workers, attempts and outcomes. Public batches are limited to demo workspaces.
 
-The Windows shortcut uses the **local Node runner** with four asynchronous consumers because this machine has no Go compiler. It uses the same PostgreSQL ledger functions and the built React app. It cannot validate Go concurrency. The local database belongs to this checkout and lives under .local/runtime. Its random database password stays in the ignored runtime directory. Never publish that directory. It does not use the default system cluster. Port 55439 must be free.
+[Landing page](docs/landing.png) · [Worker monitor](docs/workers.png) · [Mobile dashboard](docs/mobile.png)
 
-Select **Try Interactive Demo** for a new two-hour workspace. To preserve your changes, sign in with the development-only account `demo@settleflow.local` and password `Demo@12345`, or register a separate business. Each anonymous demo starts with 25 synthetic customers, 100 invoices and 168 payment records. Sign out and start another demo to reset without overwriting an existing account.
+## Payment processing
 
-For another Windows checkout, use Node 22.12+ and PostgreSQL 18. Set PG_BIN to the PostgreSQL bin folder if installed elsewhere. From frontend, run `npm install` and `npm run build` before launching. The prepared machine already has a local build and cached packages.
+The Go API accepts a payment before a worker applies it. Use the job status to determine the final outcome.
 
-## Go service with Docker
+1. **Submit.** The API validates the workspace and records the payment, job and audit event in one transaction. A repeated key cannot create a second credit.
+2. **Claim.** A buffered channel wakes a bounded pool of goroutines. Workers claim available rows with `FOR UPDATE SKIP LOCKED` and receive a time-limited lease.
+3. **Reconcile.** The worker verifies its lease, locks the invoice and checks the current balance. The credit, audit event and job completion commit together. A payment that exceeds the remaining balance fails.
+4. **Recover.** Workers poll for missed notifications and expired leases. A job abandoned after a crash becomes eligible again after its 30-second lease expires. Transient database errors trigger retries with increasing delays.
 
-From this directory run `docker compose up --build`. The application is at [localhost:5173](http://localhost:5173), the Go API at [localhost:8080/health](http://localhost:8080/health) and the [OpenAPI contract](http://localhost:8080/docs) describes request bodies. The Go backend and Windows runner use separate data stores. Stop one before starting the other. Compose starts a private PostgreSQL 17 service, builds the Go server and serves React through nginx. The ledger volume survives `docker compose down`. Local tokens rotate on restart. Sign in again to retrieve saved invoices.
+The database holds the queue. A job can run more than once, but a stale worker cannot apply a second credit.
 
-## Go service without Docker
+[Architecture and entity relationships](docs/ARCHITECTURE.md) · [Payment code walkthrough](docs/CODE_WALKTHROUGH.md)
 
-1. Install Go 1.26, Node 22.12+ and PostgreSQL 17+. Create a dedicated empty database and a role allowed to create tables and functions.
-2. Set DATABASE_URL to its connection string, MODE to development, ORIGIN to http://127.0.0.1:5173, and JWT_SECRET to at least 32 random bytes. For a loopback database only, sslmode=disable is acceptable in development. Set DEMO_PASSWORD if you want the persistent demo account.
-3. In backend run `go mod tidy`, then `go run .`. Versioned SQL runs before the socket opens. In frontend run `npm install` and `npm run dev -- --host 127.0.0.1`. Vite proxies to port 8080.
-4. WORKERS defaults to 4, CAPACITY to 32, ATTEMPTS to 4. The Go service accepts PORT. Development-only batches run up to 1,000 payments. The runtime denies large public batches and restricts the five-payment test to demo accounts outside development.
+## Local installation
 
-## Two-minute demonstration
+### Docker Compose
 
-1. Create a customer and an invoice for ₹1,000 with 18% tax. Use Print / Save PDF to open the browser print dialog.
-2. Record ₹180 with a unique reference. Check the ₹1,000 balance, then open the payment and replay it. Show the duplicate in Audit Logs.
-3. Use the Payments CSV template to pay the remaining ₹1,000. The import reports accepted jobs separately from final job outcomes.
-4. Open Engineering Showcase and run five payments. Explain how a transaction locks the invoice. Inspect the actual worker assignments and timings, then open Analytics and export monthly totals.
+Install Docker with Compose v2. From the repository root, run
 
-## Components
+```sh
+docker compose up --build
+```
 
-React, TypeScript, Vite, TanStack Query, React Hook Form, Zod, Papa Parse, Recharts, Lucide, Framer Motion, Tailwind utilities and custom CSS. The primary backend uses Go, Gin, pgx, bcrypt, JWT and PostgreSQL. UI components are custom. Tables paginate client-side. Monitoring polls the workspace snapshot.
+Open the [local application](http://127.0.0.1:5173) and check [API readiness](http://127.0.0.1:8080/ready). Compose starts a private database, the Go service and an nginx server. Use `docker compose down` to stop the stack. The named volume retains records. Sign in again after a restart because Compose generates a new signing key.
 
-- [Architecture and ER diagram](docs/ARCHITECTURE.md)
-- [API schema](backend/openapi.json) and [payment walkthrough](docs/CODE_WALKTHROUGH.md)
-- [Go guide](docs/GOLANG_GUIDE.md), [three days of exercises](docs/LEARNING_ROADMAP.md) and [50 interview questions](docs/INTERVIEW_PREPARATION.md)
-- [Benchmark methodology and results](docs/BENCHMARKS.md)
-- [Landing](docs/landing.png) · [Mobile](docs/mobile.png) · [Workers](docs/workers.png)
+### Native development
 
-## Test and verification
+Install Go 1.26, Node.js 22.12 or later and PostgreSQL 17 or later. Create an empty database with permission to create tables and functions. Set the backend variables below before starting the service. Run each block in a separate terminal from the repository root.
 
-Use a disposable database. **Never run the job-claim tests against user workspaces.** The SQL checks assume no other eligible jobs. Set TEST_DATABASE_URL to an empty test database. From backend run `go mod tidy`, `go test ./...`, `go test -race ./...` and `go vet ./...`. From frontend run `npm run build`, start the stack, then run `npm test` and `node tests/browser.cjs` with Chrome installed. BASE_URL defaults to http://127.0.0.1:5173. Browser tests create synthetic workspaces and refresh screenshots. Running against Compose through nginx requires a development origin listed above.
+```sh
+cd backend
+go mod tidy
+go run .
+```
 
-The local verification used PostgreSQL 18.1, Node 22.12 and Chrome 159. TypeScript checking, Vite build, Compose configuration validation, SQL assertions, three HTTP integration suites, the browser walkthrough and a restart experiment passed. The restart test uses a separate sf_benchmark database initialized with migrations. Run `node tests/recovery.cjs` with no other consumers.
+```sh
+cd frontend
+npm install
+npm run dev -- --host 127.0.0.1
+```
 
-[GitHub Actions](https://github.com/thunderbird7413/settleflow/actions/runs/50132029328) passed Go tests, race detection, vet, frontend build and integration checks. The public demo also passed a manual payment check. A ₹180 receipt on a ₹1,180 invoice left ₹1,000 due. Replaying it left the balance unchanged. A second receipt settled the remaining ₹1,000. The database benchmarks below are local measurements. No production load test was run.
+The API applies versioned migrations on startup. The development server proxies requests to port 8080. The optional Windows launcher uses a separate local Node.js runner and data directory. Use the Go service for worker and concurrency tests.
 
-## Limitations
+## Configuration
 
-- For development and synthetic records. No bank integration, tax compliance certification, refunds, role delegation or payment gateway.
-- Sessions use sessionStorage. Sign-out clears the browser token. There is no server token revocation list. The Node runner binds only to loopback and must never be deployed.
-- UI activity uses the latest 500 events. Totals and status filters use a workspace snapshot. Large workspaces need server pagination. An invoice issued before a selected period can receive a payment within it. The chart groups outstanding amounts by issue month, not historical month-end balances.
-- CSV uploads are validated in the browser and submitted row by row. A partially accepted file is not rolled back. Blank invoice fields create unmatched receipts that can be assigned in Reconciliation. Unknown or unauthorized invoice numbers are rejected. Job retries use the original payment. A manual retry resets its attempt counter.
-- Failed or sleeping services delay background processing. A 30-second expired claim becomes eligible on the next poll. Test the Go service and review dependencies before exposing this app to the internet. No lockfile was produced from the offline package cache.
+| Variable | Purpose |
+| --- | --- |
+| `MODE` | Set to `development` only for local development. |
+| `DATABASE_URL` | Backend connection string. Use verified TLS outside local development. |
+| `JWT_SECRET` | Backend signing key with at least 32 random bytes. Keep it stable across deployments. |
+| `ORIGIN` | Exact frontend origin, locally `http://127.0.0.1:5173`. |
+| `PORT` | HTTP listening port supplied by the host. Defaults to 8080. |
+| `WORKERS`, `CAPACITY`, `ATTEMPTS` | Worker count, channel capacity and attempt limit. Defaults are 4, 32 and 4. |
+| `VITE_API_URL` | Public API origin for a separately hosted frontend. Leave unset for the local proxy. |
 
-## Resume wording
+Store credentials in backend environment settings. Values prefixed with `VITE_` are visible in the browser.
 
-Built an invoice reconciliation application with a React dashboard, Go worker implementation and PostgreSQL ledger. Verified duplicate handling with 12 simultaneous submissions and checked 6,400 synthetic payments across 12 local database benchmark runs using a Node harness.
+## API reference
 
+Base URL `https://settleflow-api-h6tj.onrender.com`
 
+Use JSON request bodies up to 64 KiB. Amounts are integer paise and tax rates are basis points. Send the session token in the `Authorization` header using the Bearer scheme for protected routes.
+
+| Method | Path | Function |
+| --- | --- | --- |
+| GET | [`/health`](https://settleflow-api-h6tj.onrender.com/health), [`/ready`](https://settleflow-api-h6tj.onrender.com/ready) | Check service health and database availability. |
+| POST | `/demo`, `/register`, `/login` | Start a demo, register a business or sign in. |
+| GET | `/api/state` | Retrieve the current workspace snapshot. |
+| POST | `/api/customers`, `/api/invoices` | Create a customer or invoice. |
+| POST | `/api/payments` | Submit a payment for asynchronous processing. |
+| GET | `/api/jobs/{id}` | Retrieve a job outcome. |
+| POST | `/api/unmatched`, `/api/match` | Record an unassigned receipt or match it to an invoice. |
+
+See the [complete API schema](backend/openapi.json) for request fields and response definitions.
+
+## Testing and benchmarks
+
+Set `TEST_DATABASE_URL` to a disposable, empty database. Job-claim tests require exclusive access. Never point tests at a shared or production database.
+
+```sh
+cd backend
+go mod tidy
+go test ./...
+go test -race ./...
+go vet ./...
+```
+
+With the local stack running and Chrome installed, run the frontend checks from a separate terminal.
+
+```sh
+cd frontend
+npm install
+npm run build
+npm test
+node tests/browser.cjs
+```
+
+The [local benchmark](docs/BENCHMARKS.md) processed 6,400 synthetic payments across 12 runs with zero incorrect balances. A Node.js harness called the database functions directly. These measurements exclude Go HTTP handling and network latency.
+
+## Deployment and limits
+
+Render hosts the static site and Dockerized Go service. Neon stores the persistent ledger. The free API can sleep after 15 minutes without inbound requests. Processing pauses during sleep and resumes when the service wakes.
+
+- CSV imports submit rows independently. Earlier accepted rows remain valid if a later row fails.
+- The dashboard polls a workspace snapshot and displays the latest 500 activity events. Outstanding amounts are grouped by invoice issue month.
+- Sign-out removes the session token from the browser. The API has no token revocation list.
+- The application does not support bank settlement, refunds or certified tax reporting.
+
+## Developer resources
+
+[Go implementation guide](docs/GOLANG_GUIDE.md) · [Three-day learning plan](docs/LEARNING_ROADMAP.md) · [Engineering questions](docs/INTERVIEW_PREPARATION.md)

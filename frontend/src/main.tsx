@@ -251,7 +251,7 @@ function Landing() {
         ))}
       </section>
       <footer className="row between">
-        <span>React · Go · PostgreSQL</span>
+        <span>SettleFlow</span>
         <button onClick={demo}>
           View Live Demo <ArrowRight />
         </button>
