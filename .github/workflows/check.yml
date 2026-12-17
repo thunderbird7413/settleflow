@@ -1,0 +1,46 @@
+name: Local application checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: disposable
+        ports: ['5432:5432']
+        options: --health-cmd="pg_isready -U postgres" --health-interval=5s --health-timeout=5s --health-retries=10
+    env:
+      TEST_DATABASE_URL: postgres://postgres:disposable@localhost:5432/postgres?sslmode=disable
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.26.x'
+          cache: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify server
+        working-directory: backend
+        run: |
+          go mod tidy
+          go vet ./...
+          go test ./...
+          go test -race ./...
+          go build -o /tmp/settleflow .
+      - name: Verify browser and API against Go
+        working-directory: frontend
+        run: |
+          npm install
+          npm run build
+          MODE=development ORIGIN=http://127.0.0.1:5173 DATABASE_URL="$TEST_DATABASE_URL" JWT_SECRET="$(openssl rand -hex 48)" /tmp/settleflow &
+          node node_modules/vite/bin/vite.js --host 127.0.0.1 &
+          curl -fsS --retry 20 --retry-connrefused --retry-delay 1 http://127.0.0.1:5173/ready
+          BASE_URL=http://127.0.0.1:8080 npm test
+          node tests/browser.cjs
+          npm audit --omit=dev --audit-level=high
+
+
