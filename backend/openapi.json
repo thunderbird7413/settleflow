@@ -1,0 +1,526 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "SettleFlow",
+    "version": "1.0.0",
+    "description": "Amounts in paise. Tax in basis points. POST demo for a temporary bearer token."
+  },
+  "components": {
+    "securitySchemes": {
+      "Bearer": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    }
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "summary": "health",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "default": {
+            "description": "JSON error"
+          }
+        }
+      }
+    },
+    "/ready": {
+      "get": {
+        "summary": "ready",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "default": {
+            "description": "JSON error"
+          }
+        }
+      }
+    },
+    "/docs": {
+      "get": {
+        "summary": "docs",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "default": {
+            "description": "JSON error"
+          }
+        }
+      }
+    },
+    "/api/state": {
+      "get": {
+        "summary": "api/state",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "default": {
+            "description": "JSON error"
+          }
+        }
+      }
+    },
+    "/api/jobs/{id}": {
+      "get": {
+        "summary": "api/jobs/{id}",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "default": {
+            "description": "JSON error"
+          }
+        }
+      }
+    },
+    "/login": {
+      "post": {
+        "summary": "login",
+        "security": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "email": "owner@example.test",
+                "password": "your passphrase"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "default": {
+            "description": "JSON error"
+          }
+        }
+      }
+    },
+    "/register": {
+      "post": {
+        "summary": "register",
+        "security": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "email": "owner@example.test",
+                "password": "your passphrase",
+                "name": "Studio"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "default": {
+            "description": "JSON error"
+          }
+        }
+      }
+    },
+    "/demo": {
+      "post": {
+        "summary": "demo",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "default": {
+            "description": "JSON error"
+          }
+        }
+      }
+    },
+    "/api/customers": {
+      "post": {
+        "summary": "api/customers",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "name": "Pine",
+                "email": "team@example.test"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success"
+          },
+          "default": {
+            "description": "JSON error"
+          }
+        }
+      }
+    },
+    "/api/edit": {
+      "post": {
+        "summary": "api/edit",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "id": 1,
+                "name": "Pine",
+                "email": "team@example.test"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success"
+          },
+          "default": {
+            "description": "JSON error"
+          }
+        }
+      }
+    },
+    "/api/archive": {
+      "post": {
+        "summary": "api/archive",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "id": 1
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success"
+          },
+          "default": {
+            "description": "JSON error"
+          }
+        }
+      }
+    },
+    "/api/invoices": {
+      "post": {
+        "summary": "api/invoices",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "customer": 1,
+                "items": [
+                  {
+                    "description": "Service",
+                    "price": 12500,
+                    "tax": 1800,
+                    "qty": 2
+                  }
+                ],
+                "issue": "2026-12-01",
+                "due": "2026-12-31"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success"
+          },
+          "default": {
+            "description": "JSON error"
+          }
+        }
+      }
+    },
+    "/api/issue": {
+      "post": {
+        "summary": "api/issue",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "id": 1
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success"
+          },
+          "default": {
+            "description": "JSON error"
+          }
+        }
+      }
+    },
+    "/api/cancel": {
+      "post": {
+        "summary": "api/cancel",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "id": 1
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success"
+          },
+          "default": {
+            "description": "JSON error"
+          }
+        }
+      }
+    },
+    "/api/payments": {
+      "post": {
+        "summary": "api/payments",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "invoice": 1,
+                "amount": 500,
+                "method": "UPI",
+                "key": "client-1",
+                "ref": "txn-1"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Success"
+          },
+          "default": {
+            "description": "JSON error"
+          }
+        }
+      }
+    },
+    "/api/retry": {
+      "post": {
+        "summary": "api/retry",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "id": 1
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Success"
+          },
+          "default": {
+            "description": "JSON error"
+          }
+        }
+      }
+    },
+    "/api/batch": {
+      "post": {
+        "summary": "api/batch",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "count": 5
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Success"
+          },
+          "default": {
+            "description": "JSON error"
+          }
+        }
+      }
+    },
+    "/api/unmatched": {
+      "post": {
+        "summary": "unmatched",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "ref": "DEP-1",
+                "method": "UPI",
+                "amount": 125
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success"
+          },
+          "default": {
+            "description": "JSON error"
+          }
+        }
+      }
+    },
+    "/api/match": {
+      "post": {
+        "summary": "match",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "id": 1,
+                "invoice": 1
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Success"
+          },
+          "default": {
+            "description": "JSON error"
+          }
+        }
+      }
+    }
+  }
+}

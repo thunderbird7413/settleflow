@@ -1,0 +1,34 @@
+do $$
+declare b uuid; other uuid; d jsonb; n int; k uuid; prev uuid; v int; results jsonb;
+begin
+ insert into businesses(name) values('Test') returning id into b;
+ insert into businesses(name) values('Other') returning id into other;
+ perform seed(b); perform seed(b);
+ results:=snapshot(b);
+ assert jsonb_array_length(results->'customers')=25;
+ assert jsonb_array_length(results->'payments')>=150;
+ assert not exists(select from invoices i where business=b and paid<>coalesce((select sum(amount) from payments join payment_jobs using(id) where invoice=i.id and status='Completed'),0));
+ select id into v from invoices where business=b and paid=0 limit 1;
+ d:=jsonb_build_object('invoice',v,'ref','abc','key','abc','amount',500,'method','UPI');
+ begin perform submit(other,d);raise exception 'Isolation failed';exception when raise_exception then if sqlerrm!='Invoice unavailable' then raise;end if;end;
+ n:=(change_record(b,'payments',d)->>'id')::int;
+ assert (submit(b,d)->>'duplicate')::boolean;
+ assert (submit(b,d||'{"amount":2}')->>'conflict')::boolean;
+ select token into prev from claim(1) where job=n;
+ assert prev is not null;
+ perform reschedule(n,prev,3);
+ assert (select status='Retry Scheduled' from payment_jobs where id=n);
+ update payment_jobs set available=now()-interval '1 minute' where id=n;
+ select token into prev from claim(2) where job=n;
+ update payment_jobs set available=now()-interval '1 minute' where id=n;
+ select token into k from claim(3) where job=n;
+ assert k is not null and k<>prev;
+ perform reconcile(n,prev);
+ assert (select paid=0 from invoices where id=v);
+ begin perform reconcile(n,k);raise division_by_zero;exception when division_by_zero then null;end;
+ assert (select paid=0 from invoices where id=v);
+ perform reconcile(n,k);perform reconcile(n,k);
+ assert (select paid=500 from invoices where id=v);
+ perform change_record(b,'batch','{"count":5}');
+ delete from businesses where id in (b,other);
+end $$;
