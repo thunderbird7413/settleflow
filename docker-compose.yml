@@ -1,0 +1,45 @@
+name: settleflow
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: sf
+      POSTGRES_DB: settleflow
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-compose-development-only}
+    volumes:
+      - ledger:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sf -d settleflow"]
+      interval: 3s
+      timeout: 4s
+      retries: 20
+  backend:
+    build: backend
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      MODE: development
+      DATABASE_URL: postgres://sf:${POSTGRES_PASSWORD:-compose-development-only}@db:5432/settleflow?sslmode=disable
+      WORKERS: ${WORKERS:-4}
+      CAPACITY: ${CAPACITY:-32}
+      ATTEMPTS: ${ATTEMPTS:-4}
+      DEMO_PASSWORD: ${DEMO_PASSWORD:-Demo@12345}
+      ORIGIN: http://127.0.0.1:5173
+    entrypoint: ["/bin/sh","-c",'export JWT_SECRET="$$(head -c 48 /dev/urandom | base64)" && exec /server']
+    stop_grace_period: 25s
+    ports: ["127.0.0.1:8080:8080"]
+    healthcheck:
+      test: ["CMD","wget","-qO-","http://127.0.0.1:8080/ready"]
+      interval: 5s
+      timeout: 6s
+      retries: 18
+  frontend:
+    build: frontend
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports: ["127.0.0.1:5173:80"]
+volumes:
+  ledger:
+
