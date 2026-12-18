@@ -99,7 +99,7 @@ export function Dashboard({
       <div className="row between filters">
         <button onClick={() => go("Worker Monitor")}>
           <i />
-          {s.runner || "Go engine"} · {queue.length} in progress{" "}
+          {queue.length ? `${queue.length} in progress` : "Payment activity"}
           <ArrowUpRight />
         </button>
         <div className="row">
@@ -684,8 +684,8 @@ export function Monitor({
           <small>{s.workers} configured workers</small>
         </div>
         <p>
-          Workspace jobs only · Seed history excluded · Short jobs may finish
-          between polls.
+          Only jobs submitted in this workspace appear here. Some may finish
+          between updates.
         </p>
         <div className="pipeline">
           <div>
@@ -701,7 +701,7 @@ export function Monitor({
                 }
               >
                 W{i + 1} ·{" "}
-                {active.find((p) => p.worker === i + 1)?.ref || "No claim"}
+                {active.find((p) => p.worker === i + 1)?.ref || "Idle"}
               </div>
             ))}
           </div>
@@ -717,9 +717,7 @@ export function Monitor({
               <Play />
               Run 5 payments
             </button>
-          ) : (
-            <p>Start an interactive demo for synthetic batches.</p>
-          )}
+          ) : null}
           {s.local &&
             [10, 100, 500, 1000].map((n) => (
               <button

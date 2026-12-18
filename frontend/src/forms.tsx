@@ -427,7 +427,7 @@ export function Editor({
           <p>
             Job #{id} ·{" "}
             {pay.seed
-              ? "Sample history"
+              ? "Historical payment"
               : pay.worker
                 ? "Worker " + pay.worker
                 : "Waiting for claim"}{" "}

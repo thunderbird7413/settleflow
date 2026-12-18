@@ -177,25 +177,19 @@ function Landing() {
             <em>Accounted for.</em>
           </h1>
           <p>
-            Manage invoices, match partial payments and follow each transaction
-            from submission to settlement.
+            Issue invoices, match payments and see exactly what each customer
+            still owes.
           </p>
-          <div className="row">
-            <button className="primary large" onClick={demo}>
-              Try Interactive Demo <ArrowRight />
+          <div className="row heroActions">
+            <button className="primary large" onClick={() => select("register")}>
+              Create workspace <ArrowRight />
             </button>
-            <a href="#inside">How it works ↓</a>
+            <button className="large" onClick={demo}>Try Interactive Demo</button>
           </div>
-          <p className="hint">
-            No signup · Private two-hour workspace · Synthetic data
-          </p>
           {error && <b className="red">{error}</b>}
         </div>
         <article className="preview">
-          <div className="row between">
-            <strong>Reconciliation</strong>
-            <small>Product preview</small>
-          </div>
+          <strong>Payment reconciliation</strong>
           <div className="flowart">
             <div>
               <Receipt />
@@ -204,7 +198,7 @@ function Landing() {
             <span />
             <div>
               <Layers />
-              Workers
+              Payment
             </div>
             <span />
             <div>
@@ -213,9 +207,9 @@ function Landing() {
             </div>
           </div>
           {[
-            "Payment submitted",
-            "Invoice balance locked",
-            "Ledger updated",
+            "Payment reference verified",
+            "Invoice balance updated",
+            "Transaction recorded",
           ].map((s, i) => (
             <div className="previewline" key={s}>
               <b>0{i + 1}</b>
@@ -229,18 +223,18 @@ function Landing() {
         {[
           [
             Receipt,
-            "Invoice in INR",
-            "Add line items and taxes, then print or save a PDF.",
+            "Create invoices",
+            "Add line items and tax, set a due date and save the invoice as a PDF.",
           ],
           [
             GitPullRequest,
-            "Reconcile safely",
-            "PostgreSQL locks and unique keys guard against duplicate credits.",
+            "Match payments",
+            "Apply partial payments and flag duplicate references before they affect the balance.",
           ],
           [
             Activity,
-            "See workers in action",
-            "Follow a five-payment batch through the queue and audit trail.",
+            "Track collections",
+            "Compare monthly collections, identify overdue invoices and review payment history.",
           ],
         ].map(([Icon, title, copy]: any) => (
           <div key={title}>
@@ -252,9 +246,7 @@ function Landing() {
       </section>
       <footer className="row between">
         <span>SettleFlow</span>
-        <button onClick={demo}>
-          View Live Demo <ArrowRight />
-        </button>
+        <a href={api + "/docs"}>API documentation <ArrowUpRight /></a>
       </footer>
       {mode && (
         <Modal
@@ -573,7 +565,8 @@ function Workspace() {
                   ? "Demo expires " + new Date(s.expires).toLocaleString()
                   : "Owner · Personal business workspace"}
               </p>
-              <p>INR · Asia/Kolkata · {s.runner || "Go service"}</p>
+              <p>INR · Asia/Kolkata</p>
+              <p>SettleFlow records payments and does not transfer funds.</p>
               <div className="row">
                 {themeButton}
                 <a href={api + "/docs"}>API documentation</a>
