@@ -128,7 +128,3 @@ Render hosts the static site and Dockerized Go service. Neon stores the persiste
 - The dashboard polls a workspace snapshot and displays the latest 500 activity events. Outstanding amounts are grouped by invoice issue month.
 - Sign-out removes the session token from the browser. The API has no token revocation list.
 - The application does not support bank settlement, refunds or certified tax reporting.
-
-## Developer resources
-
-[Go implementation guide](docs/GOLANG_GUIDE.md) · [Three-day learning plan](docs/LEARNING_ROADMAP.md) · [Engineering questions](docs/INTERVIEW_PREPARATION.md)
